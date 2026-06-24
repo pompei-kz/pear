@@ -20,6 +20,9 @@ namespace lang {
     // Здесь храниться исходный код модуля
     std::vector<std::byte> codeBytes_{};
 
+    // позиции переноса строк, для того, чтобы быстро вычислять колонку и позицию в строки по позиции в файле
+    std::vector<uint32_t> lines_{};
+
     // диагностические сообщения
     std::vector<DiagnosticMsg> diagnostics_{};
 
@@ -28,6 +31,9 @@ namespace lang {
 
   public:
     explicit Tokens(const std::filesystem::path &filePath);
+
+    // Создаёт Tokens прямо из строки исходного кода (главным образом для тестов).
+    static Tokens fromString(std::string_view source);
 
     /**
      * Формирует поле tokenBytes_ из codeBytes_ - разбивает исходный текст по токену.
@@ -48,6 +54,12 @@ void tokenize();
 
     // для тестов
     [[nodiscard]] std::vector<std::byte> tokenBytes() const { return tokenBytes_; }
+
+    // диагностические сообщения (для тестов и отображения пользователю)
+    [[nodiscard]] const std::vector<DiagnosticMsg> &diagnostics() const { return diagnostics_; }
+
+  private:
+    Tokens() = default;
   };
 
 } // namespace lang

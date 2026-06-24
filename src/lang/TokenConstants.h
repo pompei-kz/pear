@@ -24,7 +24,8 @@ namespace lang {
       {"/", TokenKind::OpDivide},      {"*", TokenKind::OpMul},       {"=", TokenKind::OpEq},           {"==", TokenKind::OpEqEq},
       {":", TokenKind::OpColon},       {";", TokenKind::OpSemicolon}, {":=", TokenKind::OpColonEq},     {",", TokenKind::OpComma},
       {"<=>", TokenKind::OpSpaceShip}, {"<>", TokenKind::OpDiamond},  {"!=", TokenKind::OpNotEq},       {"AND", TokenKind::OpAnd},
-      {"OR", TokenKind::OpOr},         {"XOR", TokenKind::OpXor},     {"NOT", TokenKind::OpNot},
+      {"OR", TokenKind::OpOr},         {"XOR", TokenKind::OpXor},     {"NOT", TokenKind::OpNot},        {".", TokenKind::OpDot},
+      {"..", TokenKind::OpDot2},       {"...", TokenKind::OpDot3},
   };
 
   static const std::unordered_map<TokenKind, std::string_view> OPERATORS_REVERSE = [] {
@@ -39,5 +40,26 @@ namespace lang {
 
     return map;
   }();
+
+  /**
+   * Восстанавливает длину токена-маркера (его нет в исходных данных токена - lengthBytes == 0).
+   * Для операторов длина берётся из OPERATORS_REVERSE, для остальных маркеров она равна одному байту.
+   */
+  inline std::uint16_t marker_len(const TokenKind kind)
+  {
+    switch (kind) {
+      case TokenKind::NL:
+      case TokenKind::LParenthesis:
+      case TokenKind::RParenthesis:
+      case TokenKind::LBrace:
+      case TokenKind::RBrace:
+        return 1;
+      default:
+        if (const auto it = OPERATORS_REVERSE.find(kind); it != OPERATORS_REVERSE.end()) {
+          return static_cast<std::uint16_t>(it->second.size());
+        }
+        return 0;
+    }
+  }
 
 } // namespace lang

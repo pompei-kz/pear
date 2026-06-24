@@ -103,4 +103,68 @@ namespace lang {
 
   static_assert(sizeof(TokenKind) == 1);
 
+  // Является ли вид токена оператором (все, что начинается на Op).
+  constexpr bool isOperator(const TokenKind kind)
+  {
+    return kind >= TokenKind::OpPlus && kind <= TokenKind::OpDot3;
+  }
+
+  /**
+   * Раскладка хранения токена в массиве токенов.
+   *
+   * Любой токен начинается с [kind][POSITION] (1 + 4 байта). Далее, по порядку:
+   *   - если hasClose == true  -> [PositionClose] (4 байта)
+   *   - если lengthBytes == 1  -> [NN]   (1 байт)
+   *   - если lengthBytes == 2  -> [NNNN] (2 байта)
+   *   - если lengthBytes == 0  -> длина токена не хранится, а восстанавливается через marker_len.
+   */
+  struct TokenLayout
+  {
+    std::uint8_t lengthBytes; // 0, 1 или 2
+    bool hasClose;            // присутствует ли PositionClose
+  };
+
+  constexpr TokenLayout tokenLayout(const TokenKind kind)
+  {
+    switch (kind) {
+      case TokenKind::NL:           return {0, false};
+      case TokenKind::LParenthesis: return {0, true};
+      case TokenKind::RParenthesis: return {0, false};
+      case TokenKind::LBrace:       return {0, true};
+      case TokenKind::RBrace:       return {0, false};
+
+      case TokenKind::ID:     return {1, false};
+      case TokenKind::ID16:   return {2, false};
+      case TokenKind::Number: return {1, false};
+
+      case TokenKind::LID: return {1, true};
+      case TokenKind::RID: return {1, false};
+
+      case TokenKind::CommentOne:   return {1, false};
+      case TokenKind::CommentOne16: return {2, false};
+      case TokenKind::CommentMul:   return {1, false};
+      case TokenKind::CommentMul16: return {2, false};
+
+      case TokenKind::TxtOpen:    return {1, true};
+      case TokenKind::TxtOpen16:  return {2, true};
+      case TokenKind::TxtInner:   return {1, false};
+      case TokenKind::TxtInner16: return {2, false};
+      case TokenKind::TxtClose:   return {1, false};
+      case TokenKind::TxtClose16: return {2, false};
+      case TokenKind::Txt:        return {1, false};
+      case TokenKind::Txt16:      return {2, false};
+
+      default:
+        // Все операторы (Op*) - чистые маркеры без хранимой длины.
+        return {0, false};
+    }
+  }
+
+  // Полный размер токена в байтах в массиве токенов.
+  constexpr std::uint32_t tokenSize(const TokenKind kind)
+  {
+    const auto layout = tokenLayout(kind);
+    return 1u + 4u + (layout.hasClose ? 4u : 0u) + layout.lengthBytes;
+  }
+
 } // namespace lang
