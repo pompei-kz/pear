@@ -18,10 +18,10 @@ namespace {
 
   struct Tok
   {
-    TokenKind kind;
+    TokenKind   kind;
     std::string text;
-    uint32_t positionToken;
-    uint32_t positionClose;
+    uint32_t    positionToken;
+    uint32_t    positionClose;
   };
 
   // Прогоняет токенайзер и собирает все токены в линейный список (через positionNext).
@@ -152,23 +152,28 @@ TEST(Tokens, OperatorsGreedyDots)
 
 TEST(Tokens, OperatorsSymbolic)
 {
-  const std::vector<Tok> tokVec = lex("++ -- == != <= >= := <> < > + - * / = : ; , .");
+  const std::vector<Tok>       tokVec   = lex("++ -- == != <= >= := <> < > + - * / = : ; , .");
   const std::vector<TokenKind> expected = {
-      TokenKind::OpPlusPlus, TokenKind::OpMinusMinus, TokenKind::OpEqEq,    TokenKind::OpNotEq,
-      TokenKind::OpLessOrEq, TokenKind::OpGreaterOrEq, TokenKind::OpColonEq, TokenKind::OpDiamond,
-      TokenKind::OpLess,     TokenKind::OpGreater,     TokenKind::OpPlus,    TokenKind::OpMinus,
-      TokenKind::OpMul,      TokenKind::OpDivide,      TokenKind::OpEq,      TokenKind::OpColon,
-      TokenKind::OpSemicolon, TokenKind::OpComma,      TokenKind::OpDot,
+      TokenKind::OpPlusPlus,    TokenKind::OpMinusMinus, TokenKind::OpEqEq,    TokenKind::OpNotEq,  TokenKind::OpLessOrEq,
+      TokenKind::OpGreaterOrEq, TokenKind::OpColonEq,    TokenKind::OpDiamond, TokenKind::OpLess,   TokenKind::OpGreater,
+      TokenKind::OpPlus,        TokenKind::OpMinus,      TokenKind::OpMul,     TokenKind::OpDivide, TokenKind::OpEq,
+      TokenKind::OpColon,       TokenKind::OpSemicolon,  TokenKind::OpComma,   TokenKind::OpDot,
   };
   EXPECT_EQ(kinds(tokVec), expected);
 }
 
 TEST(Tokens, OperatorsAlphabetic)
 {
-  const std::vector<Tok> tokVec = lex("a AND b OR NOT c XOR d");
+  const std::vector<Tok>       tokVec   = lex("a AND b OR NOT c XOR d");
   const std::vector<TokenKind> expected = {
-      TokenKind::ID, TokenKind::OpAnd, TokenKind::ID,  TokenKind::OpOr,
-      TokenKind::OpNot, TokenKind::ID, TokenKind::OpXor, TokenKind::ID,
+      TokenKind::ID,
+      TokenKind::OpAnd,
+      TokenKind::ID,
+      TokenKind::OpOr,
+      TokenKind::OpNot,
+      TokenKind::ID,
+      TokenKind::OpXor,
+      TokenKind::ID,
   };
   EXPECT_EQ(kinds(tokVec), expected);
 }
@@ -207,7 +212,7 @@ TEST(Tokens, NestedBraces)
 
 TEST(Tokens, OpenCloseIdentifiers)
 {
-  auto tokens = Tokens::fromString("if x if_");
+  auto                   tokens = Tokens::fromString("if x if_");
   const std::vector<Tok> tokVec = lex(tokens);
   ASSERT_EQ(tokVec.size(), 3u);
   EXPECT_EQ(tokVec[0].kind, TokenKind::LID);
@@ -221,7 +226,7 @@ TEST(Tokens, OpenCloseIdentifiers)
 
 TEST(Tokens, OpenCloseUnitAndMethod)
 {
-  auto tokens = Tokens::fromString("unit method method_ unit_");
+  auto                   tokens = Tokens::fromString("unit method method_ unit_");
   const std::vector<Tok> tokVec = lex(tokens);
   ASSERT_EQ(tokVec.size(), 4u);
   EXPECT_EQ(tokVec[0].kind, TokenKind::LID);
@@ -236,7 +241,7 @@ TEST(Tokens, OpenCloseUnitAndMethod)
 TEST(Tokens, MismatchedPairParenClosedByIf)
 {
   // `if ( if_` - скобка закрыта ифом: нужно закрыть иф и закрыть скобку, и кинуть ошибку.
-  auto tokens = Tokens::fromString("if ( if_");
+  auto                   tokens = Tokens::fromString("if ( if_");
   const std::vector<Tok> tokVec = lex(tokens);
   ASSERT_EQ(tokVec.size(), 3u);
   EXPECT_EQ(tokVec[0].kind, TokenKind::LID);          // if
@@ -269,7 +274,7 @@ TEST(Tokens, UnmatchedCloser)
 
 TEST(Tokens, UnclosedOpener)
 {
-  auto tokens = Tokens::fromString("(");
+  auto                   tokens = Tokens::fromString("(");
   const std::vector<Tok> tokVec = lex(tokens);
   ASSERT_EQ(tokVec.size(), 1u);
   EXPECT_EQ(tokVec[0].kind, TokenKind::LParenthesis);
@@ -307,7 +312,7 @@ TEST(Tokens, MultiLineComment)
 
 TEST(Tokens, UnterminatedMultiLineComment)
 {
-  auto tokens = Tokens::fromString("\\* never closed");
+  auto                   tokens = Tokens::fromString("\\* never closed");
   const std::vector<Tok> tokVec = lex(tokens);
   ASSERT_EQ(tokVec.size(), 1u);
   EXPECT_EQ(tokVec[0].kind, TokenKind::CommentMul);
@@ -325,9 +330,11 @@ TEST(Tokens, TextWhole)
 TEST(Tokens, TextWithSingleSubstitution)
 {
   // [t1 { expr } t2]
-  const std::vector<Tok> tokVec = lex("[t1 { x } t2]");
+  const std::vector<Tok>       tokVec   = lex("[t1 { x } t2]");
   const std::vector<TokenKind> expected = {
-      TokenKind::TxtOpen, TokenKind::ID, TokenKind::TxtClose,
+      TokenKind::TxtOpen,
+      TokenKind::ID,
+      TokenKind::TxtClose,
   };
   EXPECT_EQ(kinds(tokVec), expected);
   EXPECT_EQ(tokVec[0].text, "[t1 {");
@@ -339,9 +346,13 @@ TEST(Tokens, TextWithSingleSubstitution)
 TEST(Tokens, TextWithMultipleSubstitutions)
 {
   // [t1 { v1 } t2 { v2 } t3]
-  const std::vector<Tok> tokVec = lex("[t1 { v1 } t2 { v2 } t3]");
+  const std::vector<Tok>       tokVec   = lex("[t1 { v1 } t2 { v2 } t3]");
   const std::vector<TokenKind> expected = {
-      TokenKind::TxtOpen, TokenKind::ID, TokenKind::TxtInner, TokenKind::ID, TokenKind::TxtClose,
+      TokenKind::TxtOpen,
+      TokenKind::ID,
+      TokenKind::TxtInner,
+      TokenKind::ID,
+      TokenKind::TxtClose,
   };
   EXPECT_EQ(kinds(tokVec), expected);
   EXPECT_EQ(tokVec[0].text, "[t1 {");
@@ -353,9 +364,13 @@ TEST(Tokens, TextWithMultipleSubstitutions)
 TEST(Tokens, TextWithBraceInsideExpression)
 {
   // Внутри выражения текстовой константы фигурные скобки - обычные LBrace/RBrace.
-  const std::vector<Tok> tokVec = lex("[a{ {b} }c]");
+  const std::vector<Tok>       tokVec   = lex("[a{ {b} }c]");
   const std::vector<TokenKind> expected = {
-      TokenKind::TxtOpen, TokenKind::LBrace, TokenKind::ID, TokenKind::RBrace, TokenKind::TxtClose,
+      TokenKind::TxtOpen,
+      TokenKind::LBrace,
+      TokenKind::ID,
+      TokenKind::RBrace,
+      TokenKind::TxtClose,
   };
   EXPECT_EQ(kinds(tokVec), expected);
   EXPECT_EQ(tokVec[1].positionClose, tokVec[3].positionToken); // { <-> }
@@ -364,9 +379,11 @@ TEST(Tokens, TextWithBraceInsideExpression)
 
 TEST(Tokens, NestedTextConstants)
 {
-  const std::vector<Tok> tokVec = lex("[a{ [b] }c]");
+  const std::vector<Tok>       tokVec   = lex("[a{ [b] }c]");
   const std::vector<TokenKind> expected = {
-      TokenKind::TxtOpen, TokenKind::Txt, TokenKind::TxtClose,
+      TokenKind::TxtOpen,
+      TokenKind::Txt,
+      TokenKind::TxtClose,
   };
   EXPECT_EQ(kinds(tokVec), expected);
   EXPECT_EQ(tokVec[1].text, "[b]");
@@ -381,7 +398,7 @@ TEST(Tokens, UnterminatedText)
 
 TEST(Tokens, LongIdentifierUses16Bit)
 {
-  const std::string longId(300, 'a');
+  const std::string      longId(300, 'a');
   const std::vector<Tok> tokVec = lex(longId);
   ASSERT_EQ(tokVec.size(), 1u);
   EXPECT_EQ(tokVec[0].kind, TokenKind::ID16);
@@ -390,7 +407,7 @@ TEST(Tokens, LongIdentifierUses16Bit)
 
 TEST(Tokens, ShortIdentifierUses8Bit)
 {
-  const std::string id(255, 'a');
+  const std::string      id(255, 'a');
   const std::vector<Tok> tokVec = lex(id);
   ASSERT_EQ(tokVec.size(), 1u);
   EXPECT_EQ(tokVec[0].kind, TokenKind::ID);
@@ -399,8 +416,8 @@ TEST(Tokens, ShortIdentifierUses8Bit)
 
 TEST(Tokens, ExtractTokenTextMatchesPositions)
 {
-  const std::string src = "alpha + 42";
-  auto tokens = Tokens::fromString(src);
+  const std::string      src    = "alpha + 42";
+  auto                   tokens = Tokens::fromString(src);
   const std::vector<Tok> tokVec = lex(tokens);
   ASSERT_EQ(tokVec.size(), 3u);
   EXPECT_EQ(tokVec[0].text, "alpha");
@@ -417,14 +434,60 @@ TEST(Tokens, UnexpectedCharacter)
 
 TEST(Tokens, MixedRealisticSnippet)
 {
-  auto tokens = Tokens::fromString("if ( a := 1 ) if_");
-  const std::vector<Tok> tokVec = lex(tokens);
+  auto                         tokens   = Tokens::fromString("if ( a := 1 ) if_");
+  const std::vector<Tok>       tokVec   = lex(tokens);
   const std::vector<TokenKind> expected = {
-      TokenKind::LID,    TokenKind::LParenthesis, TokenKind::ID,  TokenKind::OpColonEq,
-      TokenKind::Number, TokenKind::RParenthesis, TokenKind::RID,
+      TokenKind::LID,
+      TokenKind::LParenthesis,
+      TokenKind::ID,
+      TokenKind::OpColonEq,
+      TokenKind::Number,
+      TokenKind::RParenthesis,
+      TokenKind::RID,
   };
   EXPECT_EQ(kinds(tokVec), expected);
   EXPECT_TRUE(tokens.diagnostics().empty());
   EXPECT_EQ(tokVec[1].positionClose, tokVec[5].positionToken); // ( <-> )
   EXPECT_EQ(tokVec[0].positionClose, tokVec[6].positionToken); // if <-> if_
+}
+
+TEST(Tokens, LineColByPosition)
+{
+  //                       0 1 2  3 4 5  6 7
+  const std::string src    = "ab\ncd\nef";
+  auto              tokens = Tokens::fromString(src);
+  tokens.tokenize(); // заполняет lines_
+
+  // строка 1
+  EXPECT_EQ(tokens.lineColByPosition(0).line, 1u);
+  EXPECT_EQ(tokens.lineColByPosition(0).column, 1u);
+  EXPECT_EQ(tokens.lineColByPosition(1).line, 1u);
+  EXPECT_EQ(tokens.lineColByPosition(1).column, 2u);
+  // строка 2 (после '\n' на позиции 2)
+  EXPECT_EQ(tokens.lineColByPosition(3).line, 2u);
+  EXPECT_EQ(tokens.lineColByPosition(3).column, 1u);
+  EXPECT_EQ(tokens.lineColByPosition(4).line, 2u);
+  EXPECT_EQ(tokens.lineColByPosition(4).column, 2u);
+  // строка 3 (после '\n' на позиции 5)
+  EXPECT_EQ(tokens.lineColByPosition(6).line, 3u);
+  EXPECT_EQ(tokens.lineColByPosition(6).column, 1u);
+  EXPECT_EQ(tokens.lineColByPosition(7).line, 3u);
+  EXPECT_EQ(tokens.lineColByPosition(7).column, 2u);
+}
+
+TEST(Tokens, DiagnosticReportsCorrectLine)
+{
+  // незакрытая скобка на третьей строке -> диагностика должна указывать "line 3"
+  auto tokens = Tokens::fromString("a\nb\n(");
+  tokens.tokenize();
+  ASSERT_FALSE(tokens.diagnostics().empty());
+  bool found = false;
+  for (const auto &d : tokens.diagnostics()) {
+    if (d.code == DiagnosticMsgCode::UNCLOSED_TOKEN) {
+      ASSERT_FALSE(d.lines.empty());
+      EXPECT_NE(d.lines[0].find("line 3|"), std::string::npos) << d.lines[0];
+      found = true;
+    }
+  }
+  EXPECT_TRUE(found);
 }

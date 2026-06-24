@@ -40,7 +40,7 @@ namespace lang {
      *
      * Формат генерируемого массива разбит на токены, и формат каждого токена определяеться понстантой TokenKind
      */
-void tokenize();
+    void tokenize();
 
     /**
      * По указанному смещению из массива токенов формирует структуру токена
@@ -58,8 +58,25 @@ void tokenize();
     // диагностические сообщения (для тестов и отображения пользователю)
     [[nodiscard]] const std::vector<DiagnosticMsg> &diagnostics() const { return diagnostics_; }
 
+    /**
+     * По смещению в исходном тексте возвращает 1-based номер строки и колонку.
+     * Быстро (бинарный поиск) за счёт заранее заполненного lines_.
+     */
+    struct LineCol
+    {
+      uint32_t line;   // номер строки, начиная с 1
+      uint32_t column; // номер колонки, начиная с 1
+    };
+    [[nodiscard]] LineCol lineColByPosition(uint32_t position) const;
+
   private:
     Tokens() = default;
+
+    // Заполняет lines_ позициями переносов строк в codeBytes_.
+    void indexLines();
+
+    // Формирует фрагмент исходника с подчёркиванием места (использует lines_).
+    [[nodiscard]] std::string formatSpan(uint32_t position, uint32_t length, std::string_view note) const;
   };
 
 } // namespace lang

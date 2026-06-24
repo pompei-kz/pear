@@ -8,10 +8,10 @@ int main()
   std::cout << "Hello and welcome to " << lang << "!\n";
 
   for (int i = 1; i <= 5; i++) {
-    std::cout << "i = " << i <<  std::endl;
+    std::cout << "i = " << i << std::endl;
   }
 
-  std::cout << resources::text_file_txt ;
+  std::cout << resources::text_file_txt;
 
   return 0;
 }

@@ -12,9 +12,9 @@ namespace lang {
     std::string_view severityName(const DiagnosticMsgSeverity severity)
     {
       switch (severity) {
-        case DiagnosticMsgSeverity::ERROR:   return "ERROR";
+        case DiagnosticMsgSeverity::ERROR: return "ERROR";
         case DiagnosticMsgSeverity::WARNING: return "WARNING";
-        case DiagnosticMsgSeverity::INFO:    return "INFO";
+        case DiagnosticMsgSeverity::INFO: return "INFO";
       }
       return "UNKNOWN";
     }

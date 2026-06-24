@@ -4,5 +4,4 @@
 
 #include "TokenRef.h"
 
-namespace lang {
-} // lang
+namespace lang {} // namespace lang

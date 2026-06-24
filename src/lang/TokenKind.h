@@ -121,38 +121,38 @@ namespace lang {
   struct TokenLayout
   {
     std::uint8_t lengthBytes; // 0, 1 или 2
-    bool hasClose;            // присутствует ли PositionClose
+    bool         hasClose;    // присутствует ли PositionClose
   };
 
   constexpr TokenLayout tokenLayout(const TokenKind kind)
   {
     switch (kind) {
-      case TokenKind::NL:           return {0, false};
+      case TokenKind::NL: return {0, false};
       case TokenKind::LParenthesis: return {0, true};
       case TokenKind::RParenthesis: return {0, false};
-      case TokenKind::LBrace:       return {0, true};
-      case TokenKind::RBrace:       return {0, false};
+      case TokenKind::LBrace: return {0, true};
+      case TokenKind::RBrace: return {0, false};
 
-      case TokenKind::ID:     return {1, false};
-      case TokenKind::ID16:   return {2, false};
+      case TokenKind::ID: return {1, false};
+      case TokenKind::ID16: return {2, false};
       case TokenKind::Number: return {1, false};
 
       case TokenKind::LID: return {1, true};
       case TokenKind::RID: return {1, false};
 
-      case TokenKind::CommentOne:   return {1, false};
+      case TokenKind::CommentOne: return {1, false};
       case TokenKind::CommentOne16: return {2, false};
-      case TokenKind::CommentMul:   return {1, false};
+      case TokenKind::CommentMul: return {1, false};
       case TokenKind::CommentMul16: return {2, false};
 
-      case TokenKind::TxtOpen:    return {1, true};
-      case TokenKind::TxtOpen16:  return {2, true};
-      case TokenKind::TxtInner:   return {1, false};
+      case TokenKind::TxtOpen: return {1, true};
+      case TokenKind::TxtOpen16: return {2, true};
+      case TokenKind::TxtInner: return {1, false};
       case TokenKind::TxtInner16: return {2, false};
-      case TokenKind::TxtClose:   return {1, false};
+      case TokenKind::TxtClose: return {1, false};
       case TokenKind::TxtClose16: return {2, false};
-      case TokenKind::Txt:        return {1, false};
-      case TokenKind::Txt16:      return {2, false};
+      case TokenKind::Txt: return {1, false};
+      case TokenKind::Txt16: return {2, false};
 
       default:
         // Все операторы (Op*) - чистые маркеры без хранимой длины.

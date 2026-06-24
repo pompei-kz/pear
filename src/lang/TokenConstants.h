@@ -52,8 +52,7 @@ namespace lang {
       case TokenKind::LParenthesis:
       case TokenKind::RParenthesis:
       case TokenKind::LBrace:
-      case TokenKind::RBrace:
-        return 1;
+      case TokenKind::RBrace: return 1;
       default:
         if (const auto it = OPERATORS_REVERSE.find(kind); it != OPERATORS_REVERSE.end()) {
           return static_cast<std::uint16_t>(it->second.size());

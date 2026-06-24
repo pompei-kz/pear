@@ -58,6 +58,4 @@ namespace lang {
     friend std::ostream &operator<<(std::ostream &out, const DiagnosticMsg &msg);
   };
 
-
-
 } // namespace lang
