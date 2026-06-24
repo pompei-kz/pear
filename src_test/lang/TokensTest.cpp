@@ -491,3 +491,129 @@ TEST(Tokens, DiagnosticReportsCorrectLine)
   }
   EXPECT_TRUE(found);
 }
+
+// ----------------------------------------------------------------------------
+// Unicode: буква определяется по Unicode (через ICU), идентификатор может быть
+// не на латинице. Исходники в UTF-8, позиции/длины токенов - в байтах.
+// ----------------------------------------------------------------------------
+
+TEST(Tokens, UnicodeRussianIdentifier)
+{
+  const std::vector<Tok> tokVec = lex("привет");
+  ASSERT_EQ(tokVec.size(), 1u);
+  EXPECT_EQ(tokVec[0].kind, TokenKind::ID);
+  EXPECT_EQ(tokVec[0].text, "привет");
+}
+
+TEST(Tokens, UnicodeChineseIdentifier)
+{
+  const std::vector<Tok> tokVec = lex("变量");
+  ASSERT_EQ(tokVec.size(), 1u);
+  EXPECT_EQ(tokVec[0].kind, TokenKind::ID);
+  EXPECT_EQ(tokVec[0].text, "变量");
+}
+
+TEST(Tokens, UnicodeGreekIdentifier)
+{
+  const std::vector<Tok> tokVec = lex("αβγ");
+  ASSERT_EQ(tokVec.size(), 1u);
+  EXPECT_EQ(tokVec[0].kind, TokenKind::ID);
+  EXPECT_EQ(tokVec[0].text, "αβγ");
+}
+
+TEST(Tokens, UnicodeMixedScriptsSeparated)
+{
+  const std::vector<Tok>       tokVec   = lex("привет 变量 αβγ hello");
+  const std::vector<TokenKind> expected = {
+      TokenKind::ID,
+      TokenKind::ID,
+      TokenKind::ID,
+      TokenKind::ID,
+  };
+  EXPECT_EQ(kinds(tokVec), expected);
+  EXPECT_EQ(tokVec[0].text, "привет");
+  EXPECT_EQ(tokVec[1].text, "变量");
+  EXPECT_EQ(tokVec[2].text, "αβγ");
+  EXPECT_EQ(tokVec[3].text, "hello");
+}
+
+TEST(Tokens, UnicodeIdentifierWithDigitsAndUnderscore)
+{
+  // буквы Unicode + цифры + '_' внутри идентификатора
+  const std::vector<Tok> tokVec = lex("счёт_2 变量3");
+  ASSERT_EQ(tokVec.size(), 2u);
+  EXPECT_EQ(tokVec[0].kind, TokenKind::ID);
+  EXPECT_EQ(tokVec[0].text, "счёт_2");
+  EXPECT_EQ(tokVec[1].kind, TokenKind::ID);
+  EXPECT_EQ(tokVec[1].text, "变量3");
+}
+
+TEST(Tokens, UnicodeWithOperatorsAndNumber)
+{
+  const std::vector<Tok>       tokVec   = lex("переменная := 5 + δ");
+  const std::vector<TokenKind> expected = {
+      TokenKind::ID,
+      TokenKind::OpColonEq,
+      TokenKind::Number,
+      TokenKind::OpPlus,
+      TokenKind::ID,
+  };
+  EXPECT_EQ(kinds(tokVec), expected);
+  EXPECT_EQ(tokVec[0].text, "переменная");
+  EXPECT_EQ(tokVec[4].text, "δ");
+}
+
+TEST(Tokens, UnicodeInsideParenthesesAndOpenClose)
+{
+  auto                         tokens   = Tokens::fromString("if ( переменная ) if_");
+  const std::vector<Tok>       tokVec   = lex(tokens);
+  const std::vector<TokenKind> expected = {
+      TokenKind::LID,
+      TokenKind::LParenthesis,
+      TokenKind::ID,
+      TokenKind::RParenthesis,
+      TokenKind::RID,
+  };
+
+  EXPECT_EQ(kinds(tokVec), expected);
+  EXPECT_TRUE(tokens.diagnostics().empty());
+  EXPECT_EQ(tokVec[1].positionClose, tokVec[3].positionToken); // ( <-> )
+  EXPECT_EQ(tokVec[0].positionClose, tokVec[4].positionToken); // if <-> if_
+}
+
+TEST(Tokens, UnicodeByteLengthAndPositions)
+{
+  // Каждая кириллическая буква в UTF-8 занимает 2 байта.
+  const std::string      src    = "ab мир";
+  Tokens                 tokens = Tokens::fromString(src);
+  const std::vector<Tok> tokVec = lex(tokens);
+  ASSERT_EQ(tokVec.size(), 2u);
+  EXPECT_EQ(tokVec[0].text, "ab");
+  EXPECT_EQ(tokVec[1].text, "мир");
+  // "мир" начинается с байта 3 и занимает 6 байт
+  const auto ref = tokens.tokenByPosition(tokVec[1].positionToken);
+  EXPECT_EQ(ref.positionTxt, 3u);
+  EXPECT_EQ(ref.length, 6u);
+}
+
+TEST(Tokens, UnicodeLongIdentifierUses16Bit)
+{
+  // 200 кириллических букв = 400 байт > 255 -> должен выбраться 16-битный вариант.
+  std::string longId;
+  for (int k = 0; k < 200; ++k) {
+    longId += "я"; // 2 байта
+  }
+  const std::vector<Tok> tokVec = lex(longId);
+  ASSERT_EQ(tokVec.size(), 1u);
+  EXPECT_EQ(tokVec[0].kind, TokenKind::ID16);
+  EXPECT_EQ(tokVec[0].text, longId);
+}
+
+TEST(Tokens, UnicodeOpenCloseIdentifierStaysAscii)
+{
+  // OPEN_IDS заданы латиницей; кириллический "if" - это обычный ID, а не LID.
+  const std::vector<Tok> tokVec = lex("ифъ");
+  ASSERT_EQ(tokVec.size(), 1u);
+  EXPECT_EQ(tokVec[0].kind, TokenKind::ID);
+  EXPECT_EQ(tokVec[0].text, "ифъ");
+}

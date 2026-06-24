@@ -50,7 +50,7 @@ namespace lang {
     TokenRef tokenByPosition(const uint32_t position);
 
     // извлекает исходный текст указанного токена
-    std::string extractTokenText(const TokenRef &tokenRef);
+    std::string extractTokenText(const TokenRef &tokenRef) const;
 
     // для тестов
     [[nodiscard]] std::vector<std::byte> tokenBytes() const { return tokenBytes_; }

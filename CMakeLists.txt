@@ -12,8 +12,8 @@ find_package(GTest REQUIRED)
 
 include(cmake/EmbedResources.cmake)
 
-# Библиотека языка (токенайзер и т.п.) - не зависит от ICU и ресурсов,
-# чтобы её можно было линковать как в приложение, так и в тесты.
+# Библиотека языка (токенайзер и т.п.). Работа с Unicode идёт через ICU,
+# поэтому ICU линкуется PUBLIC - и приложение, и тесты получают её транзитивно.
 add_library(pear_lang STATIC
     src/lang/Tokens.cpp
     src/lang/Tokens.h
@@ -24,6 +24,7 @@ add_library(pear_lang STATIC
     src/lang/TokenKind.h
     src/lang/TokenConstants.h)
 target_include_directories(pear_lang PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src)
+target_link_libraries(pear_lang PUBLIC ICU::uc ICU::i18n ICU::io ICU::data)
 
 add_executable(pear src/main.cpp)
 

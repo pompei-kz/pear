@@ -11,23 +11,45 @@
 #include <fstream>
 #include <string_view>
 
+#include <unicode/uchar.h>
+#include <unicode/utf8.h>
+
 namespace lang {
 
   namespace {
     constexpr std::uint32_t MAX_8  = 0xFFu;
     constexpr std::uint32_t MAX_16 = 0xFFFFu;
 
-    bool isLetter(const char c)
-    {
-      return (c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z');
-    }
     bool isDigit(const char c)
     {
       return c >= '0' && c <= '9';
     }
-    bool isIdentChar(const char c)
+
+    // Декодирует кодовую точку UTF-8, начинающуюся в байте i; cpLen - её длина в байтах.
+    // Возвращает U_SENTINEL (<0) для некорректной последовательности (cpLen всё равно >= 1).
+    UChar32 decodeUtf8(const std::string_view src, const std::size_t i, std::size_t &cpLen)
     {
-      return isLetter(c) || isDigit(c) || c == '_';
+      UChar32       c   = U_SENTINEL;
+      int32_t       idx = static_cast<int32_t>(i);
+      const int32_t len = static_cast<int32_t>(src.size());
+      U8_NEXT(reinterpret_cast<const uint8_t *>(src.data()), idx, len, c);
+      cpLen = static_cast<std::size_t>(idx) - i;
+      if (cpLen == 0) {
+        cpLen = 1; // защита от зацикливания
+      }
+      return c;
+    }
+
+    // Буква Unicode - может начинать идентификатор (латиница, кириллица, греческий, ханьцзы и т.д.).
+    bool isIdentStart(const UChar32 c)
+    {
+      return c >= 0 && u_isalpha(c);
+    }
+
+    // Буква/цифра Unicode или '_' - может продолжать идентификатор.
+    bool isIdentContinue(const UChar32 c)
+    {
+      return c >= 0 && (u_isalnum(c) || c == U'_');
     }
 
     // Понятное имя открывающего токена для диагностических сообщений.
@@ -56,11 +78,11 @@ namespace lang {
 
   Tokens::LineCol Tokens::lineColByPosition(const std::uint32_t position) const
   {
-    const auto pos                = std::min<std::uint32_t>(position, static_cast<std::uint32_t>(codeBytes_.size()));
+    const unsigned pos       = std::min<std::uint32_t>(position, static_cast<std::uint32_t>(codeBytes_.size()));
     // Сколько переносов строки строго до pos - столько строк позади.
-    const auto          it        = std::lower_bound(lines_.begin(), lines_.end(), pos);
-    const auto          before    = static_cast<std::uint32_t>(it - lines_.begin());
-    const std::uint32_t lineStart = (before == 0) ? 0 : (lines_[before - 1] + 1);
+    const auto     it        = std::lower_bound(lines_.begin(), lines_.end(), pos);
+    const uint32_t before    = static_cast<std::uint32_t>(it - lines_.begin());
+    const uint32_t lineStart = (before == 0) ? 0 : (lines_[before - 1] + 1);
     return {.line = before + 1, .column = pos - lineStart + 1};
   }
 
@@ -72,13 +94,13 @@ namespace lang {
   std::string Tokens::formatSpan(const std::uint32_t position, const std::uint32_t length, const std::string_view note) const
   {
     const std::string_view src(reinterpret_cast<const char *>(codeBytes_.data()), codeBytes_.size());
-    const auto             pos = std::min<std::uint32_t>(position, static_cast<std::uint32_t>(src.size()));
+    const unsigned         pos = std::min<std::uint32_t>(position, static_cast<std::uint32_t>(src.size()));
 
     // По lines_ быстро находим границы строки и её номер.
-    const auto          it        = std::lower_bound(lines_.begin(), lines_.end(), pos);
-    const auto          before    = static_cast<std::uint32_t>(it - lines_.begin());
-    const std::uint32_t lineStart = (before == 0) ? 0 : (lines_[before - 1] + 1);
-    const std::uint32_t lineEnd   = (before < lines_.size()) ? lines_[before] : static_cast<std::uint32_t>(src.size());
+    const auto     it        = std::lower_bound(lines_.begin(), lines_.end(), pos);
+    const uint32_t before    = static_cast<std::uint32_t>(it - lines_.begin());
+    const uint32_t lineStart = (before == 0) ? 0 : (lines_[before - 1] + 1);
+    const uint32_t lineEnd   = (before < lines_.size()) ? lines_[before] : static_cast<std::uint32_t>(src.size());
 
     const auto [lineNo, col] = lineColByPosition(pos);
 
@@ -186,6 +208,7 @@ namespace lang {
                         std::string                                       msg,
                         std::pmr::unordered_map<std::string, std::string> params,
                         std::pmr::vector<std::string>                     lines) {
+
       diagnostics_.push_back(DiagnosticMsg{
           .severity   = DiagnosticMsgSeverity::ERROR,
           .code       = code,
@@ -207,6 +230,7 @@ namespace lang {
       }
       return length <= MAX_8 ? k8 : k16;
     };
+
     // Для видов токенов, у которых есть только 8-битный вариант длины (Number, LID, RID).
     auto cap8 = [&](std::uint32_t &length, const std::uint32_t srcPos) {
       if (length > MAX_8) {
@@ -279,7 +303,7 @@ namespace lang {
                      {formatSpan(closerSrc, closerLen, "нет открывающего")});
             return;
           }
-          forceCloseAbove(static_cast<std::size_t>(idx), closerTokenPos, closerSrc, closerLen);
+          forceCloseAbove(idx, closerTokenPos, closerSrc, closerLen);
           patchU32(stack.back().closeOff, closerTokenPos);
           stack.pop_back();
         };
@@ -302,7 +326,7 @@ namespace lang {
         continue;
       }
 
-      // комментарии: \\ однострочный, \* ... *\ многострочный
+      // Комментарии: \\ однострочный, \* ... *\ многострочный
       if (c == '\\') {
         if (i + 1 < n && src[i + 1] == '\\') {
           const std::size_t start = i;
@@ -346,39 +370,54 @@ namespace lang {
       }
 
       // идентификаторы / ключевые слова / буквенные операторы (AND/OR/XOR/NOT)
-      if (isLetter(c)) {
-        const std::size_t start = i;
-        ++i;
-        while (i < n && isIdentChar(src[i])) {
-          ++i;
-        }
-        const std::string_view word   = src.substr(start, i - start);
-        std::uint32_t          len    = static_cast<std::uint32_t>(word.size());
-        const auto             srcPos = static_cast<std::uint32_t>(start);
+      // Буква определяется по Unicode (через ICU), поэтому идентификатор может быть не на латинице.
+      {
+        std::size_t   startCpLen = 0;
+        const UChar32 startCp    = decodeUtf8(src, i, startCpLen);
 
-        // RID: закрывающий идентификатор `<open>_`
-        if (word.size() >= 2 && word.back() == '_' && OPEN_IDS.contains(word.substr(0, word.size() - 1))) {
-          cap8(len, srcPos);
-          const auto e = emit(TokenKind::RID, srcPos, len);
-          closeWith(TokenKind::LID, e.tokenPos, srcPos, len);
+        if (isIdentStart(startCp)) {
+          const std::size_t start = i;
+          i += startCpLen;
+          while (i < n) {
+            std::size_t   contLen = 0;
+            const UChar32 contCp  = decodeUtf8(src, i, contLen);
+            if (!isIdentContinue(contCp)) {
+              break;
+            }
+            i += contLen;
+          }
+
+          const std::string_view word   = src.substr(start, i - start);
+          std::uint32_t          len    = static_cast<std::uint32_t>(word.size());
+          const auto             srcPos = static_cast<std::uint32_t>(start);
+
+          // RID: закрывающий идентификатор `<open>_`
+          if (word.size() >= 2 && word.back() == '_' && OPEN_IDS.contains(word.substr(0, word.size() - 1))) {
+            cap8(len, srcPos);
+            const Emitted e = emit(TokenKind::RID, srcPos, len);
+            closeWith(TokenKind::LID, e.tokenPos, srcPos, len);
+            continue;
+          }
+
+          // LID: открывающий идентификатор
+          if (OPEN_IDS.contains(word)) {
+            cap8(len, srcPos);
+            const Emitted e = emit(TokenKind::LID, srcPos, len);
+            stack.push_back({TokenKind::LID, srcPos, len, e.closeOff});
+            continue;
+          }
+
+          // буквенный оператор
+          if (const auto it = OPERATORS.find(word); it != OPERATORS.end()) {
+            emit(it->second, srcPos, len);
+            continue;
+          }
+
+          // обычный идентификатор
+          const TokenKind kind = choose16(TokenKind::ID, TokenKind::ID16, len, srcPos);
+          emit(kind, srcPos, len);
           continue;
         }
-        // LID: открывающий идентификатор
-        if (OPEN_IDS.contains(word)) {
-          cap8(len, srcPos);
-          const auto e = emit(TokenKind::LID, srcPos, len);
-          stack.push_back({TokenKind::LID, srcPos, len, e.closeOff});
-          continue;
-        }
-        // буквенный оператор
-        if (const auto it = OPERATORS.find(word); it != OPERATORS.end()) {
-          emit(it->second, srcPos, len);
-          continue;
-        }
-        // обычный идентификатор
-        const TokenKind kind = choose16(TokenKind::ID, TokenKind::ID16, len, srcPos);
-        emit(kind, srcPos, len);
-        continue;
       }
 
       // числа
@@ -388,6 +427,7 @@ namespace lang {
         while (i < n && isDigit(src[i])) {
           ++i;
         }
+
         // экспонента: E/e [+/-] цифры
         if (i < n && (src[i] == 'e' || src[i] == 'E')) {
           std::size_t j = i + 1;
@@ -401,6 +441,7 @@ namespace lang {
             }
           }
         }
+
         std::uint32_t len = static_cast<std::uint32_t>(i - start);
         cap8(len, static_cast<std::uint32_t>(start));
         emit(TokenKind::Number, static_cast<std::uint32_t>(start), len);
@@ -409,13 +450,14 @@ namespace lang {
 
       // круглые скобки
       if (c == '(') {
-        const auto e = emit(TokenKind::LParenthesis, static_cast<std::uint32_t>(i), 1);
+        const Emitted e = emit(TokenKind::LParenthesis, static_cast<std::uint32_t>(i), 1);
         stack.push_back({TokenKind::LParenthesis, static_cast<std::uint32_t>(i), 1, e.closeOff});
         ++i;
         continue;
       }
+
       if (c == ')') {
-        const auto e = emit(TokenKind::RParenthesis, static_cast<std::uint32_t>(i), 1);
+        const Emitted e = emit(TokenKind::RParenthesis, static_cast<std::uint32_t>(i), 1);
         closeWith(TokenKind::LParenthesis, e.tokenPos, static_cast<std::uint32_t>(i), 1);
         ++i;
         continue;
@@ -423,7 +465,7 @@ namespace lang {
 
       // фигурная открывающая скобка
       if (c == '{') {
-        const auto e = emit(TokenKind::LBrace, static_cast<std::uint32_t>(i), 1);
+        const Emitted e = emit(TokenKind::LBrace, static_cast<std::uint32_t>(i), 1);
         stack.push_back({TokenKind::LBrace, static_cast<std::uint32_t>(i), 1, e.closeOff});
         ++i;
         continue;
@@ -439,6 +481,7 @@ namespace lang {
             break;
           }
         }
+
         if (idx < 0) {
           pushDiag(DiagnosticMsgCode::UNMATCHED_CLOSER,
                    "Закрывающая `}` без открывающей",
@@ -449,8 +492,8 @@ namespace lang {
         }
 
         if (stack[static_cast<std::size_t>(idx)].kind == TokenKind::LBrace) {
-          const auto e = emit(TokenKind::RBrace, static_cast<std::uint32_t>(i), 1);
-          forceCloseAbove(static_cast<std::size_t>(idx), e.tokenPos, static_cast<std::uint32_t>(i), 1);
+          const Emitted e = emit(TokenKind::RBrace, static_cast<std::uint32_t>(i), 1);
+          forceCloseAbove(idx, e.tokenPos, static_cast<std::uint32_t>(i), 1);
           patchU32(stack.back().closeOff, e.tokenPos);
           stack.pop_back();
           ++i;
@@ -468,24 +511,27 @@ namespace lang {
           }
           ++j;
         }
+
         if (delim == '{') {
           i                    = j + 1;
           std::uint32_t   len  = static_cast<std::uint32_t>(i - start);
           const TokenKind kind = choose16(TokenKind::TxtInner, TokenKind::TxtInner16, len, static_cast<std::uint32_t>(start));
-          const auto      e    = emit(kind, static_cast<std::uint32_t>(start), len);
-          forceCloseAbove(static_cast<std::size_t>(idx), e.tokenPos, static_cast<std::uint32_t>(start), len);
+          const Emitted   e    = emit(kind, static_cast<std::uint32_t>(start), len);
+          forceCloseAbove(idx, e.tokenPos, static_cast<std::uint32_t>(start), len);
           // TxtOpen остаётся открытым (выражение продолжается)
           continue;
         }
+
         // `]` или конец файла -> TxtClose, закрывает TxtOpen
         const bool terminated = (delim == ']');
         i                     = terminated ? j + 1 : n;
         std::uint32_t   len   = static_cast<std::uint32_t>(i - start);
         const TokenKind kind  = choose16(TokenKind::TxtClose, TokenKind::TxtClose16, len, static_cast<std::uint32_t>(start));
-        const auto      e     = emit(kind, static_cast<std::uint32_t>(start), len);
-        forceCloseAbove(static_cast<std::size_t>(idx), e.tokenPos, static_cast<std::uint32_t>(start), len);
+        const Emitted   e     = emit(kind, static_cast<std::uint32_t>(start), len);
+        forceCloseAbove(idx, e.tokenPos, static_cast<std::uint32_t>(start), len);
         patchU32(stack.back().closeOff, e.tokenPos);
         stack.pop_back();
+
         if (!terminated) {
           pushDiag(DiagnosticMsgCode::UNTERMINATED_TEXT,
                    "Текстовая константа не закрыта (ожидался `]`)",
@@ -507,19 +553,23 @@ namespace lang {
           }
           ++j;
         }
+
         if (delim == '{') {
           i                    = j + 1;
           std::uint32_t   len  = static_cast<std::uint32_t>(i - start);
           const TokenKind kind = choose16(TokenKind::TxtOpen, TokenKind::TxtOpen16, len, static_cast<std::uint32_t>(start));
-          const auto      e    = emit(kind, static_cast<std::uint32_t>(start), len);
+          const Emitted   e    = emit(kind, static_cast<std::uint32_t>(start), len);
           stack.push_back({TokenKind::TxtOpen, static_cast<std::uint32_t>(start), len, e.closeOff});
           continue;
         }
+
         const bool terminated = (delim == ']');
         i                     = terminated ? j + 1 : n;
         std::uint32_t   len   = static_cast<std::uint32_t>(i - start);
         const TokenKind kind  = choose16(TokenKind::Txt, TokenKind::Txt16, len, static_cast<std::uint32_t>(start));
+
         emit(kind, static_cast<std::uint32_t>(start), len);
+
         if (!terminated) {
           pushDiag(DiagnosticMsgCode::UNTERMINATED_TEXT,
                    "Текстовая константа не закрыта (ожидался `]`)",
@@ -540,6 +590,7 @@ namespace lang {
       {
         bool              matched = false;
         const std::size_t maxLen  = std::min<std::size_t>(3, n - i);
+
         for (std::size_t l = maxLen; l >= 1; --l) {
           const std::string_view candidate = src.substr(i, l);
           if (const auto it = OPERATORS.find(candidate); it != OPERATORS.end()) {
@@ -554,12 +605,17 @@ namespace lang {
         }
       }
 
-      // неизвестный символ
-      pushDiag(DiagnosticMsgCode::UNEXPECTED_CHAR,
-               "Неожиданный символ `{CHAR}`",
-               {{"CHAR", std::string(1, c)}},
-               {formatSpan(static_cast<std::uint32_t>(i), 1, "здесь")});
-      ++i;
+      // неизвестный символ (возможно, многобайтовый Unicode)
+      {
+        std::size_t   cpLen = 0;
+        const UChar32 cp    = decodeUtf8(src, i, cpLen);
+        std::string   ch    = (cp >= 0) ? std::string(src.substr(i, cpLen)) : std::string(1, c);
+        pushDiag(DiagnosticMsgCode::UNEXPECTED_CHAR,
+                 "Неожиданный символ `{CHAR}`",
+                 {{"CHAR", std::move(ch)}},
+                 {formatSpan(static_cast<std::uint32_t>(i), static_cast<std::uint32_t>(cpLen), "здесь")});
+        i += cpLen;
+      }
     }
 
     // оставшиеся открытые токены так и не закрыты
@@ -613,7 +669,7 @@ namespace lang {
     return ref;
   }
 
-  std::string Tokens::extractTokenText(const TokenRef &tokenRef)
+  std::string Tokens::extractTokenText(const TokenRef &tokenRef) const
   {
     if (tokenRef.positionTxt > codeBytes_.size()) {
       return {};
