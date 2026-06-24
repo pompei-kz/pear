@@ -1,0 +1,5 @@
+Prerequire:
+
+
+sudo apt install libicu-dev
+sudo apt install libgtest-dev
