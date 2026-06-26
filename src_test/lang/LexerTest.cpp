@@ -2,154 +2,46 @@
 // Created by pompei on 2026-06-26.
 //
 
+#include "lang/Lexer.h"
+
 #include "lang/Tokens.h"
+#include "util/util_header.h"
 
 #include <gtest/gtest.h>
 
-
-template <std::size_t N>
-struct FixedString {
-    std::array<char, N> data{};
-
-    constexpr std::string_view view() const {
-        return {data.data(), N - 1}; // без завершающего '\0'
-    }
-
-    constexpr operator std::string_view() const {
-        return view();
-    }
-};
-
-template <std::size_t N>
-consteval auto dedent(const char (&src)[N])
+TEST(Lexer, SimpleAct)
 {
-    // ---------- ищем минимальный отступ ----------
-    std::size_t minIndent = SIZE_MAX;
-    bool firstLine = true;
+  lang::Lexer lexer{};
 
-    std::size_t i = 0;
+  {
+    std::unique_ptr<lang::Tokens> tokens = lang::Tokens::ptrFromString(DEDENT(R"END(
+      unit Int4
+        field data memory 4 bytes
 
-    while (i < N - 1) {
-        std::size_t indent = 0;
+        act addition(self: ThisUnit, other: ThisUnit) : ThisUnit
+          native [
+          |  %sum = add i32 %self, %other
+          |  ret i32 %sum
+          ]
+        act_
 
-        while (i < N - 1 && src[i] == ' ') {
-            ++indent;
-            ++i;
-        }
+      unit_
+    )END"));
 
-        bool empty = true;
-        std::size_t j = i;
+    tokens->tokenize();
 
-        while (j < N - 1 && src[j] != '\n') {
-            empty = false;
-            ++j;
-        }
+    lexer.put("test", std::move(tokens));
+  }
 
-        if (!empty) {
-            if (firstLine) {
-                firstLine = false;
-            } else {
-                if (indent < minIndent)
-                    minIndent = indent;
-            }
-        }
+  lexer.generateAst();
 
-        i = j;
-        if (i < N - 1)
-            ++i;
-    }
+  lang::Tokens *tokens = lexer.get("test");
 
-    if (minIndent == SIZE_MAX)
-        minIndent = 0;
+  EXPECT_NE(tokens, nullptr);
 
-    // ---------- считаем итоговый размер ----------
+  const lang::TokenRef ref = tokens->tokenByPosition(0);
 
-    std::size_t outSize = 1; // '\0'
-
-    i = 0;
-    firstLine = true;
-
-    while (i < N - 1) {
-
-        std::size_t indent = 0;
-        while (i < N - 1 && src[i] == ' ') {
-            ++indent;
-            ++i;
-        }
-
-        if (!firstLine) {
-            indent = std::min(indent, minIndent);
-        }
-
-        firstLine = false;
-
-        outSize += (i - indent);
-
-        while (i < N - 1 && src[i] != '\n') {
-            ++outSize;
-            ++i;
-        }
-
-        if (i < N - 1) {
-            ++outSize;
-            ++i;
-        }
-    }
-
-    FixedString<outSize> out{};
-
-    // ---------- копирование ----------
-
-    std::size_t o = 0;
-
-    i = 0;
-    firstLine = true;
-
-    while (i < N - 1) {
-
-        std::size_t indent = 0;
-        while (i < N - 1 && src[i] == ' ') {
-            ++indent;
-            ++i;
-        }
-
-        if (!firstLine) {
-            indent = std::min(indent, minIndent);
-        }
-
-        firstLine = false;
-
-        i -= indent;
-
-        while (indent--)
-            ++i;
-
-        while (i < N - 1 && src[i] != '\n')
-            out.data[o++] = src[i++];
-
-        if (i < N - 1)
-            out.data[o++] = src[i++];
-    }
-
-    out.data[o] = '\0';
-
-    return out;
-}
-
-
-TEST(Lexer, Empty)
-{
-  lang::Tokens tokens = lang::Tokens::fromString(dedent(R"END(
-    Первая строка
-    Вторая строка
-    Третья строка
-  )END").view());
-
-  tokens.tokenize();
-
-  lang::TokenRef ref = tokens.tokenByPosition(0);
-
-  std::string txt = tokens.extractTokenText(ref);
+  const std::string txt = tokens->extractTokenText(ref);
 
   std::cout << txt << std::endl;
 }

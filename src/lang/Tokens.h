@@ -31,9 +31,12 @@ namespace lang {
 
   public:
     explicit Tokens(const std::filesystem::path &filePath);
+    Tokens() = default;
 
     // Создаёт Tokens прямо из строки исходного кода (главным образом для тестов).
     static Tokens fromString(std::string_view source);
+
+    static std::unique_ptr<Tokens> ptrFromString(const std::string_view source);
 
     // Копирование запрещено
     Tokens(const Tokens &)            = delete;
@@ -84,7 +87,6 @@ namespace lang {
     [[nodiscard]] LineCol lineColByPosition(uint32_t position) const;
 
   private:
-    Tokens() = default;
 
     // Заполняет lines_ позициями переносов строк в codeBytes_.
     void indexLines();

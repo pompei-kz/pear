@@ -171,14 +171,14 @@ TEST(Tokens, OpenCloseIdentifiers)
 
 TEST(Tokens, OpenCloseUnitAndMethod)
 {
-  auto                   tokens = Tokens::fromString("unit method method_ unit_");
+  auto                   tokens = Tokens::fromString("unit act act_ unit_");
   const std::vector<Tok> tokVec = lex(tokens);
   ASSERT_EQ(tokVec.size(), 4u);
   EXPECT_EQ(tokVec[0].kind, TokenKind::LID);
   EXPECT_EQ(tokVec[1].kind, TokenKind::LID);
   EXPECT_EQ(tokVec[2].kind, TokenKind::RID);
   EXPECT_EQ(tokVec[3].kind, TokenKind::RID);
-  EXPECT_EQ(tokVec[1].positionClose, tokVec[2].positionToken); // method <-> method_
+  EXPECT_EQ(tokVec[1].positionClose, tokVec[2].positionToken); // act <-> act_
   EXPECT_EQ(tokVec[0].positionClose, tokVec[3].positionToken); // unit <-> unit_
   EXPECT_TRUE(tokens.diagnostics().empty());
 }

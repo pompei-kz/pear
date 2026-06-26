@@ -15,7 +15,7 @@ namespace lang {
   static const std::unordered_set<std::string_view> OPEN_IDS = {
       "if",     //
       "unit",   //
-      "method", //
+      "act", //
   };
 
   static const std::unordered_map<std::string_view, TokenKind> OPERATORS = {

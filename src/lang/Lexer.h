@@ -9,13 +9,17 @@ namespace lang {
 
   class Lexer
   {
-    std::unordered_map<std::filesystem::path, std::unique_ptr<Tokens>> moduleContent_{};
+    std::unordered_map<std::string, std::unique_ptr<Tokens>> moduleContent_{};
 
   public:
     Lexer()  = default;
     ~Lexer() = default;
 
-    void put(std::filesystem::path path, std::unique_ptr<Tokens> tokens);
+    void put(std::string path, std::unique_ptr<Tokens> tokens);
+
+    Tokens *get(std::string_view path);
+
+    void generateAst();
   };
 
 } // namespace lang

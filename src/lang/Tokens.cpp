@@ -9,6 +9,7 @@
 #include <algorithm>
 #include <cstring>
 #include <fstream>
+#include <iostream>
 #include <string_view>
 
 #include <unicode/uchar.h>
@@ -145,6 +146,14 @@ namespace lang {
     Tokens tokens;
     tokens.codeBytes_.resize(source.size());
     std::memcpy(tokens.codeBytes_.data(), source.data(), source.size());
+    return tokens;
+  }
+
+  std::unique_ptr<Tokens> Tokens::ptrFromString(const std::string_view source)
+  {
+    auto tokens = std::make_unique<Tokens>();
+    tokens->codeBytes_.resize(source.size());
+    std::memcpy(tokens->codeBytes_.data(), source.data(), source.size());
     return tokens;
   }
 

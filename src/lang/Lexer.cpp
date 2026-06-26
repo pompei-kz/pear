@@ -5,8 +5,20 @@
 #include "Lexer.h"
 
 namespace lang {
-  void Lexer::put(std::filesystem::path path, std::unique_ptr<Tokens> tokens)
+  void Lexer::put(std::string path, std::unique_ptr<Tokens> tokens)
   {
-    moduleContent_.emplace(std::move(path), std::move(tokens));
+    moduleContent_.insert_or_assign(std::move(path), std::move(tokens));
+  }
+
+  Tokens *Lexer::get(std::string_view path)
+  {
+    const auto it = moduleContent_.find(std::string(path));
+    if (it == moduleContent_.end()) return nullptr;
+    return it->second.get();
+  }
+
+  void Lexer::generateAst()
+  {
+
   }
 } // namespace lang
