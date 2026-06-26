@@ -80,7 +80,7 @@ namespace lang {
   {
     const unsigned pos       = std::min<std::uint32_t>(position, static_cast<std::uint32_t>(codeBytes_.size()));
     // Сколько переносов строки строго до pos - столько строк позади.
-    const auto     it        = std::lower_bound(lines_.begin(), lines_.end(), pos);
+    const auto     it        = std::ranges::lower_bound(lines_, pos);
     const uint32_t before    = static_cast<std::uint32_t>(it - lines_.begin());
     const uint32_t lineStart = (before == 0) ? 0 : (lines_[before - 1] + 1);
     return {.line = before + 1, .column = pos - lineStart + 1};
@@ -208,7 +208,6 @@ namespace lang {
                         std::string                                       msg,
                         std::pmr::unordered_map<std::string, std::string> params,
                         std::pmr::vector<std::string>                     lines) {
-
       diagnostics_.push_back(DiagnosticMsg{
           .severity   = DiagnosticMsgSeverity::ERROR,
           .code       = code,
@@ -364,7 +363,10 @@ namespace lang {
           continue;
         }
         // одиночный `\` - неожиданный символ
-        pushDiag(DiagnosticMsgCode::UNEXPECTED_CHAR, "Неожиданный символ `\\`", {}, {formatSpan(static_cast<std::uint32_t>(i), 1, "здесь")});
+        pushDiag(DiagnosticMsgCode::UNEXPECTED_CHAR,
+                 "5DwByWvXOc :: Неожиданный символ `\\`",
+                 {},
+                 {formatSpan(static_cast<std::uint32_t>(i), 1, "здесь")});
         ++i;
         continue;
       }
@@ -581,7 +583,10 @@ namespace lang {
 
       // одиночная `]` вне текстовой константы
       if (c == ']') {
-        pushDiag(DiagnosticMsgCode::UNEXPECTED_CHAR, "Неожиданный символ `]`", {}, {formatSpan(static_cast<std::uint32_t>(i), 1, "здесь")});
+        pushDiag(DiagnosticMsgCode::UNEXPECTED_CHAR,
+                 "eJSwhCYDfi :: Неожиданный символ `]`",
+                 {},
+                 {formatSpan(static_cast<std::uint32_t>(i), 1, "здесь")});
         ++i;
         continue;
       }
@@ -611,7 +616,7 @@ namespace lang {
         const UChar32 cp    = decodeUtf8(src, i, cpLen);
         std::string   ch    = (cp >= 0) ? std::string(src.substr(i, cpLen)) : std::string(1, c);
         pushDiag(DiagnosticMsgCode::UNEXPECTED_CHAR,
-                 "Неожиданный символ `{CHAR}`",
+                 "95Gjs3aiA9 :: Неожиданный символ `{CHAR}`",
                  {{"CHAR", std::move(ch)}},
                  {formatSpan(static_cast<std::uint32_t>(i), static_cast<std::uint32_t>(cpLen), "здесь")});
         i += cpLen;
@@ -645,12 +650,12 @@ namespace lang {
       return lo | (hi << 16);
     };
 
-    const auto kind   = static_cast<TokenKind>(readU8());
-    ref.kind          = kind;
-    ref.positionToken = position;
-    ref.positionTxt   = readU32();
+    const TokenKind kind = static_cast<TokenKind>(readU8());
+    ref.kind             = kind;
+    ref.positionToken    = position;
+    ref.positionTxt      = readU32();
 
-    const auto layout = tokenLayout(kind);
+    const TokenLayout layout = tokenLayout(kind);
     if (layout.hasClose) {
       ref.positionClose = readU32();
     } else {

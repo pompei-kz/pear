@@ -5,81 +5,26 @@
 #include <lang/TokenConstants.h>
 #include <lang/Tokens.h>
 
+#include "Tok.h"
+
 #include <gtest/gtest.h>
 
 #include <string>
 #include <vector>
 
-namespace {
-
-  using lang::DiagnosticMsgCode;
-  using lang::TokenKind;
-  using lang::Tokens;
-
-  struct Tok
-  {
-    TokenKind   kind;
-    std::string text;
-    uint32_t    positionToken;
-    uint32_t    positionClose;
-  };
-
-  // Прогоняет токенайзер и собирает все токены в линейный список (через positionNext).
-  std::vector<Tok> lex(Tokens &tokens)
-  {
-    tokens.tokenize();
-    std::vector<Tok> result;
-    if (tokens.tokenBytes().empty()) {
-      return result;
-    }
-    uint32_t pos = 0;
-    while (true) {
-      const auto ref = tokens.tokenByPosition(pos);
-      result.push_back({ref.kind, tokens.extractTokenText(ref), ref.positionToken, ref.positionClose});
-      if (ref.positionNext == 0) {
-        break;
-      }
-      pos = ref.positionNext;
-    }
-    return result;
-  }
-
-  std::vector<Tok> lex(const std::string &src)
-  {
-    Tokens tokens = Tokens::fromString(src);
-    return lex(tokens);
-  }
-
-  std::vector<TokenKind> kinds(const std::vector<Tok> &tokVec)
-  {
-    std::vector<TokenKind> k;
-    for (const Tok &t : tokVec) {
-      k.push_back(t.kind);
-    }
-    return k;
-  }
-
-  bool hasDiag(const Tokens &tokens, const DiagnosticMsgCode code)
-  {
-    for (const lang::DiagnosticMsg &d : tokens.diagnostics()) {
-      if (d.code == code) {
-        return true;
-      }
-    }
-    return false;
-  }
-
-} // namespace
+using namespace lang;
 
 TEST(Tokens, Empty)
 {
   const std::vector<Tok> tokVec = lex("");
+
   EXPECT_TRUE(tokVec.empty());
 }
 
 TEST(Tokens, SingleIdentifier)
 {
   const std::vector<Tok> tokVec = lex("hello");
+
   ASSERT_EQ(tokVec.size(), 1u);
   EXPECT_EQ(tokVec[0].kind, TokenKind::ID);
   EXPECT_EQ(tokVec[0].text, "hello");

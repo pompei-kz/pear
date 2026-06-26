@@ -35,6 +35,16 @@ namespace lang {
     // Создаёт Tokens прямо из строки исходного кода (главным образом для тестов).
     static Tokens fromString(std::string_view source);
 
+    // Копирование запрещено
+    Tokens(const Tokens &)            = delete;
+    Tokens &operator=(const Tokens &) = delete;
+
+    // Перемещение разрешено
+    Tokens(Tokens &&) noexcept            = default;
+    Tokens &operator=(Tokens &&) noexcept = default;
+
+    ~Tokens() = default;
+
     /**
      * Формирует поле tokenBytes_ из codeBytes_ - разбивает исходный текст по токену.
      *
@@ -49,7 +59,11 @@ namespace lang {
      */
     TokenRef tokenByPosition(const uint32_t position);
 
-    // извлекает исходный текст указанного токена
+    /**
+     * Получает текст токена из исходного файла
+     * @param tokenRef Информация о расположении данных токена
+     * @return Текст токена в исходном файле
+     */
     std::string extractTokenText(const TokenRef &tokenRef) const;
 
     // для тестов

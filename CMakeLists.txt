@@ -22,11 +22,15 @@ add_library(pear_lang STATIC
     src/lang/TokenRef.cpp
     src/lang/TokenRef.h
     src/lang/TokenKind.h
-    src/lang/TokenConstants.h)
+    src/lang/TokenConstants.h
+    src/lang/Lexer.cpp
+    src/lang/Lexer.h)
 target_include_directories(pear_lang PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src)
 target_link_libraries(pear_lang PUBLIC ICU::uc ICU::i18n ICU::io ICU::data)
 
-add_executable(pear src/main.cpp)
+add_executable(pear src/main.cpp
+    src/lang/Lexer.cpp
+    src/lang/Lexer.h)
 
 target_link_libraries(pear PRIVATE pear_lang ICU::uc ICU::i18n ICU::io ICU::data)
 target_include_directories(pear PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
@@ -37,7 +41,12 @@ embed_resources(pear "${CMAKE_CURRENT_SOURCE_DIR}/resources")
 include(GoogleTest)
 
 add_executable(pear_tests
-    src_test/lang/TokensTest.cpp)
+    src_test/lang/TokensTest.cpp
+    src/lang/Lexer.cpp
+    src/lang/Lexer.h
+    src_test/lang/Tok.cpp
+    src_test/lang/Tok.h
+    src_test/lang/LexerTest.cpp)
 target_link_libraries(pear_tests PRIVATE pear_lang GTest::gtest GTest::gtest_main)
 
 gtest_discover_tests(pear_tests)
