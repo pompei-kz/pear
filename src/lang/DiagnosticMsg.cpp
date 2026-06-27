@@ -20,7 +20,7 @@ namespace lang {
     }
 
     // Подставляет в текст значения параметров вида {KEY}.
-    std::string substitute(const std::string &text, const std::pmr::unordered_map<std::string, std::string> &params)
+    std::string substitute(const std::string &text, const std::unordered_map<std::string, std::string> &params)
     {
       std::string result = text;
       for (const auto &[key, value] : params) {

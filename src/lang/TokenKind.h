@@ -8,6 +8,8 @@
 namespace lang {
 
   enum class TokenKind : std::uint8_t {
+    NONE = 0,
+
     // name             memory layout
 
     // Идентификатор - начинается с буквы и не содержит пробелов

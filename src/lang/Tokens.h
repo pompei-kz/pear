@@ -42,6 +42,16 @@ namespace lang {
     Tokens(const Tokens &)            = delete;
     Tokens &operator=(const Tokens &) = delete;
 
+    /**
+     * Собирает один уровень токенов без их дочерних элементов
+     * @param positionStart Начальная позиция токена в буфере
+     * @param positionEnd Конечная позиция токена в буфере - это токен не возвращается. Может быть 0 - значить брать до конца
+     * @return Список токенов
+     */
+    std::vector<TokenRef> oneLevelTokenRefList(const uint32_t positionStart, const uint32_t positionEnd);
+
+    std::vector<TokenRef> oneLevelTokenRefChildren(const TokenRef *tokenParent);
+
     // Перемещение разрешено
     Tokens(Tokens &&) noexcept            = default;
     Tokens &operator=(Tokens &&) noexcept = default;
@@ -73,7 +83,7 @@ namespace lang {
     [[nodiscard]] std::vector<std::byte> tokenBytes() const { return tokenBytes_; }
 
     // диагностические сообщения (для тестов и отображения пользователю)
-    [[nodiscard]] const std::vector<DiagnosticMsg> &diagnostics() const { return diagnostics_; }
+    [[nodiscard]] std::vector<DiagnosticMsg> &diagnostics() { return diagnostics_; }
 
     /**
      * По смещению в исходном тексте возвращает 1-based номер строки и колонку.
@@ -84,10 +94,10 @@ namespace lang {
       uint32_t line;   // номер строки, начиная с 1
       uint32_t column; // номер колонки, начиная с 1
     };
+
     [[nodiscard]] LineCol lineColByPosition(uint32_t position) const;
 
   private:
-
     // Заполняет lines_ позициями переносов строк в codeBytes_.
     void indexLines();
 

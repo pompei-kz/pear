@@ -4,12 +4,13 @@
 
 #pragma once
 #include "Tokens.h"
+#include "ast/FileAst.h"
 
 namespace lang {
 
   class Lexer
   {
-    std::unordered_map<std::string, std::unique_ptr<Tokens>> moduleContent_{};
+    std::unordered_map<std::string, std::unique_ptr<ast::FileAst>> moduleContent_{};
 
   public:
     Lexer()  = default;
@@ -17,7 +18,9 @@ namespace lang {
 
     void put(std::string path, std::unique_ptr<Tokens> tokens);
 
-    Tokens *get(std::string_view path);
+    Tokens *getTokens(std::string_view path);
+
+    ast::FileAst *getFileAst(std::string_view path);
 
     void generateAst();
   };

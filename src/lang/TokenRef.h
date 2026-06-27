@@ -17,7 +17,7 @@ namespace lang {
     /**
      * Соответствует kind из доки TokenKind
      */
-    TokenKind kind;
+    TokenKind kind = TokenKind::NONE;
 
     /**
      * Длинна токена в байтах в исходном тексте
@@ -45,6 +45,8 @@ namespace lang {
     uint32_t positionNext;
 
     bool hasChildren() const { return positionClose > 0; }
+
+    bool isID() const { return kind == TokenKind::ID || kind == TokenKind::ID16; }
   };
 
 } // namespace lang

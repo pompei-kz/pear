@@ -35,7 +35,7 @@ TEST(Lexer, SimpleAct)
 
   lexer.generateAst();
 
-  lang::Tokens *tokens = lexer.get("test");
+  lang::Tokens *tokens = lexer.getTokens("test");
 
   EXPECT_NE(tokens, nullptr);
 

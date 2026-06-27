@@ -213,18 +213,16 @@ namespace lang {
     };
 
     // ---- диагностика -------------------------------------------------------
-    auto pushDiag = [&](const DiagnosticMsgCode                           code,
-                        std::string                                       msg,
-                        std::pmr::unordered_map<std::string, std::string> params,
-                        std::pmr::vector<std::string>                     lines) {
-      diagnostics_.push_back(DiagnosticMsg{
-          .severity   = DiagnosticMsgSeverity::ERROR,
-          .code       = code,
-          .msg        = std::move(msg),
-          .msg_params = std::move(params),
-          .lines      = std::move(lines),
-      });
-    };
+    auto pushDiag =
+        [&](const DiagnosticMsgCode code, std::string msg, std::unordered_map<std::string, std::string> params, std::vector<std::string> lines) {
+          diagnostics_.push_back(DiagnosticMsg{
+              .severity   = DiagnosticMsgSeverity::ERROR,
+              .code       = code,
+              .msg        = std::move(msg),
+              .msg_params = std::move(params),
+              .lines      = std::move(lines),
+          });
+        };
 
     // ---- выбор 8/16-битного варианта длины --------------------------------
     // Для видов токенов, у которых есть и 8-, и 16-битный вариант.
@@ -691,6 +689,59 @@ namespace lang {
     const std::size_t available = codeBytes_.size() - tokenRef.positionTxt;
     const std::size_t len       = std::min<std::size_t>(tokenRef.length, available);
     return std::string(reinterpret_cast<const char *>(codeBytes_.data()) + tokenRef.positionTxt, len);
+  }
+
+  std::vector<TokenRef> Tokens::oneLevelTokenRefList(const uint32_t positionStart, const uint32_t positionEnd)
+  {
+    std::vector<TokenRef> result{};
+
+    uint32_t position = positionStart;
+
+    if (positionStart == 0 && positionEnd == 0) {
+      const TokenRef ref           = tokenByPosition(positionStart);
+      const uint32_t positionClose = ref.positionClose;
+
+      result.push_back(ref);
+
+      if (positionClose > 0) {
+        const TokenRef close = tokenByPosition(positionClose);
+        position             = close.positionNext;
+      } else {
+        position = ref.positionNext;
+      }
+    }
+
+    for (;;) {
+
+      if (position == 0 || position == positionEnd) {
+        return result;
+      }
+
+      TokenRef ref = tokenByPosition(position);
+      result.push_back(ref);
+
+      const uint32_t positionClose = ref.positionClose;
+
+      if (positionClose > 0) {
+        const TokenRef close = tokenByPosition(positionClose);
+        position             = close.positionNext;
+      } else {
+        position = ref.positionNext;
+      }
+    }
+  }
+
+  std::vector<TokenRef> Tokens::oneLevelTokenRefChildren(const TokenRef *tokenParent)
+  {
+    if (tokenParent) {
+      if (tokenParent->positionClose == 0) {
+        return {};
+      }
+
+      return oneLevelTokenRefList(tokenParent->positionNext, tokenParent->positionClose);
+    }
+
+    return {};
   }
 
 } // namespace lang

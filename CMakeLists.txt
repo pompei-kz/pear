@@ -13,22 +13,40 @@ find_package(GTest REQUIRED)
 
 include(cmake/EmbedResources.cmake)
 
-# Библиотека языка (токенайзер и т.п.). Работа с Unicode идёт через ICU,
-# поэтому ICU линкуется PUBLIC - и приложение, и тесты получают её транзитивно.
-add_executable(pear src/main.cpp
-    src/lang/Tokens.cpp
-    src/lang/Tokens.h
-    src/lang/DiagnosticMsg.h
-    src/lang/DiagnosticMsg.cpp
-    src/lang/TokenRef.cpp
-    src/lang/TokenRef.h
-    src/lang/TokenKind.h
-    src/lang/TokenConstants.h
-    src/lang/Lexer.cpp
-    src/lang/Lexer.h
-    src/lang/ast/Block.h
-    src/lang/ast/Block.cpp
+# Исходники языка (токенайзер, лексер, AST). Единый список используют и приложение,
+# и тесты — чтобы они не расходились. Работа с Unicode идёт через ICU.
+set(LANG_SOURCES
+        src/lang/Tokens.cpp
+        src/lang/Tokens.h
+        src/lang/DiagnosticMsg.h
+        src/lang/DiagnosticMsg.cpp
+        src/lang/TokenRef.cpp
+        src/lang/TokenRef.h
+        src/lang/TokenKind.h
+        src/lang/TokenConstants.h
+        src/lang/Lexer.cpp
+        src/lang/Lexer.h
+        src/lang/ast/block/Block.h
+        src/lang/ast/block/Block.cpp
+        src/lang/ast/FileAst.cpp
+        src/lang/ast/FileAst.h
+        src/util/utils.cpp
+        src/util/utils.h
+        src/lang/ast/block/BlockUnit.cpp
+        src/lang/ast/block/BlockUnit.h
+        src/lang/ast/block/BlockAct.cpp
+        src/lang/ast/block/BlockAct.h
+        src/lang/lexer/LexerAct.cpp
+        src/lang/lexer/LexerAct.h
+        src/lang/ast/block/act/ActArg.cpp
+        src/lang/ast/block/act/ActArg.h
+        src/lang/ast/expr/Expr.h
+        src/lang/lexer/LexerExpr.cpp
+        src/lang/lexer/LexerExpr.h
+        src/lang/ast/expr/ExprThisUnit.h
 )
+
+add_executable(pear src/main.cpp ${LANG_SOURCES})
 
 target_link_libraries(pear PRIVATE ICU::uc ICU::i18n ICU::io ICU::data)
 target_include_directories(pear PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
@@ -39,14 +57,13 @@ embed_resources(pear "${CMAKE_CURRENT_SOURCE_DIR}/resources")
 include(GoogleTest)
 
 add_executable(pear_tests
-    src_test/lang/TokensTest.cpp
-    src/lang/Lexer.cpp
-    src/lang/Lexer.h
-    src_test/lang/Tok.cpp
-    src_test/lang/Tok.h
-    src_test/lang/LexerTest.cpp
+        ${LANG_SOURCES}
+        src_test/lang/TokensTest.cpp
+        src_test/lang/Tok.cpp
+        src_test/lang/Tok.h
+        src_test/lang/LexerTest.cpp
 )
-target_link_libraries(pear_tests PRIVATE GTest::gtest GTest::gtest_main)
+target_link_libraries(pear_tests PRIVATE GTest::gtest GTest::gtest_main ICU::uc ICU::i18n ICU::io ICU::data)
 target_include_directories(pear_tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
 
 gtest_discover_tests(pear_tests)

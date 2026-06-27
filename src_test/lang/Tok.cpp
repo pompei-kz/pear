@@ -40,13 +40,14 @@ namespace lang {
     return k;
   }
 
-  bool hasDiag(const Tokens &tokens, const DiagnosticMsgCode code)
+  bool hasDiag(Tokens &tokens, const DiagnosticMsgCode code)
   {
-    for (const lang::DiagnosticMsg &d : tokens.diagnostics()) {
+    for (const DiagnosticMsg &d : tokens.diagnostics()) {
       if (d.code == code) {
         return true;
       }
     }
     return false;
   }
-} // lang
+
+} // namespace lang

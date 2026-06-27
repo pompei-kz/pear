@@ -12,10 +12,14 @@
 
 namespace lang {
 
+  static const char *const IF   = "if";
+  static const char *const UNIT = "unit";
+  static const char *const ACT  = "act";
+
   static const std::unordered_set<std::string_view> OPEN_IDS = {
-      "if",     //
-      "unit",   //
-      "act", //
+      IF,
+      UNIT,
+      ACT,
   };
 
   static const std::unordered_map<std::string_view, TokenKind> OPERATORS = {

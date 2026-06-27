@@ -31,6 +31,9 @@ namespace lang {
 
     // Текстовая константа не закрыта (нет `]`).
     UNTERMINATED_TEXT,
+
+    // TODO нужно заменить эту константу другими - конеретными
+    __TMP__,
   };
 
   enum class DiagnosticMsgSeverity {
@@ -51,13 +54,13 @@ namespace lang {
     std::string msg;
 
     // Параметры из сообщения
-    std::pmr::unordered_map<std::string, std::string> msg_params;
+    std::unordered_map<std::string, std::string> msg_params;
 
     // Строки указывающие место ошибки, например
     // line 18| some code with ERROR PLACE in the program
     //                         ^^^^^^^^^^^
     // Тут также могут быть ещё какие-то пояснения.
-    std::pmr::vector<std::string> lines;
+    std::vector<std::string> lines;
 
     /**
      * Печатает данное сообщение

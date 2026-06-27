@@ -27,6 +27,6 @@ namespace lang {
 
   std::vector<TokenKind> kinds(const std::vector<Tok> &tokVec);
 
-  bool hasDiag(const Tokens &tokens, const DiagnosticMsgCode code);
+  bool hasDiag(Tokens &tokens, const DiagnosticMsgCode code);
 
 } // namespace lang
