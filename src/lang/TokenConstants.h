@@ -12,6 +12,9 @@
 
 namespace lang {
 
+  static const char *const NATIVE    = "native";
+  static const char *const THIS_UNIT = "ThisUnit";
+
   static const char *const IF   = "if";
   static const char *const UNIT = "unit";
   static const char *const ACT  = "act";
@@ -29,8 +32,7 @@ namespace lang {
       {":", TokenKind::OpColon},       {";", TokenKind::OpSemicolon}, {":=", TokenKind::OpColonEq},     {",", TokenKind::OpComma},
       {"<=>", TokenKind::OpSpaceShip}, {"<>", TokenKind::OpDiamond},  {"!=", TokenKind::OpNotEq},       {"AND", TokenKind::OpAnd},
       {"OR", TokenKind::OpOr},         {"XOR", TokenKind::OpXor},     {"NOT", TokenKind::OpNot},        {".", TokenKind::OpDot},
-      {"..", TokenKind::OpDot2},       {"...", TokenKind::OpDot3},
-  };
+      {"..", TokenKind::OpDot2},       {"...", TokenKind::OpDot3},    {"->", TokenKind::OpArrowRight},  {"<-", TokenKind::OpArrowLeft}};
 
   static const std::unordered_map<TokenKind, std::string_view> OPERATORS_REVERSE = [] {
     std::unordered_map<TokenKind, std::string_view> map;

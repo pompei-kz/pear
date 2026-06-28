@@ -19,12 +19,14 @@ namespace lang::lexer {
     {}
 
     void parse(const TokenRef &tokenFirst, const std::span<const TokenRef> lineTail);
-    void parseFirstLine(const std::vector<TokenRef> &firstLineTokens);
-    void parseBodyLines(const std::span<const std::vector<TokenRef>> &bodyLines);
-    void parse_beforeArgArr(ast::block::BlockAct *act, const std::span<const TokenRef> &beforeArgArr) const;
-    void parse_argTokens(ast::block::BlockAct *act, const std::vector<TokenRef> &argTokens);
-    void parseArg_beforeColon(ast::block::act::ActArg *arg, const std::vector<TokenRef> &beforeColon) const;
-    void parseArg_afterColon(ast::block::act::ActArg *arg, const std::vector<TokenRef> &afterColon) const;
+
+    void parseDefinitionLine(ast::block::BlockAct *act, const std::vector<TokenRef> &firstLineTokens);
+    void parseBodyLines(ast::block::BlockAct *act, const std::span<const std::vector<TokenRef>> &bodyLines);
+    void parseDefinitionLine_beforeParenthesis(ast::block::BlockAct *act, const std::span<const TokenRef> &beforeArgArr) const;
+    void parseDefinitionLine_parenthesis(ast::block::BlockAct *act, const std::vector<TokenRef> &argTokens) const;
+    void parseDefinitionLine_parenthesis_beforeColon(ast::block::act::ActArg *arg, const std::vector<TokenRef> &beforeColon) const;
+    void parseDefinitionLine_parenthesis_afterColon(ast::block::act::ActArg *arg, const std::vector<TokenRef> &afterColon) const;
+    void parseDefinitionLine_afterParenthesis(ast::block::BlockAct *act, const std::span<const TokenRef> &afterParenthesis) const;
   };
 
 } // namespace lang::lexer

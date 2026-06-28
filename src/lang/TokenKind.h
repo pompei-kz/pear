@@ -50,6 +50,8 @@ namespace lang {
     OpDot,         // [kind][POSITION]   .
     OpDot2,        // [kind][POSITION]   ..
     OpDot3,        // [kind][POSITION]   ...
+    OpArrowRight,  // [kind][POSITION]   ->
+    OpArrowLeft,   // [kind][POSITION]   <-
 
     // круглые скобки
     LParenthesis, // [kind][POSITION][PositionClose]

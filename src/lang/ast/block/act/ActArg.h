@@ -18,7 +18,7 @@ namespace lang::ast::block::act {
     TokenRef    nameToken{};
     TokenRef    colonToken{};
 
-    std::unique_ptr<expr::Expr> expr;
+    std::unique_ptr<expr::Expr> typeExpr;
 
     nlohmann::json toJson();
   };

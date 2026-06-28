@@ -9,6 +9,6 @@
 namespace lang::ast::block {
   Block::~Block()
   {
-    std::cout << "TDtvYh3hAs :: Drop block" << std::endl;
+    //std::cout << "TDtvYh3hAs :: Drop block" << std::endl;
   }
 } // namespace lang::ast::block

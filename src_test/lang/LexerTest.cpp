@@ -19,7 +19,7 @@ TEST(Lexer, SimpleAct)
       unit Int4
         field native [i32]
 
-        act addition(self: ThisUnit, other: ThisUnit) : ThisUnit
+        act addition(self: ThisUnit, other: ThisUnit) -> ThisUnit
           native [
           |  %sum = add i32 %self, %other
           |  ret i32 %sum

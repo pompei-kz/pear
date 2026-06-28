@@ -46,9 +46,20 @@ set(LANG_SOURCES
         src/lang/lexer/LexerExpr.h
         src/lang/ast/expr/ExprThisUnit.h
         src/lang/ast/expr/ExprThisUnit.cpp
+        src/lang/ast/block/cmd/BlockCmd.cpp
+        src/lang/ast/block/cmd/BlockCmd.h
+        src/lang/ast/block/cmd/BlockCmdList.cpp
+        src/lang/ast/block/cmd/BlockCmdList.h
+        src/lang/ast/block/cmd/BlockCmdNative.cpp
+        src/lang/ast/block/cmd/BlockCmdNative.h
+        src/lang/lexer/LexerCmd.cpp
+        src/lang/lexer/LexerCmd.h
+        src/lang/lexer/LexerText.cpp
+        src/lang/lexer/LexerText.h
 )
 
-add_executable(pear src/main.cpp ${LANG_SOURCES})
+add_executable(pear src/main.cpp ${LANG_SOURCES}
+)
 
 target_link_libraries(pear PRIVATE ICU::uc ICU::i18n ICU::io ICU::data)
 target_include_directories(pear PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)

@@ -11,8 +11,8 @@ namespace lang::ast::block::act {
 
     j["1 name"] = name;
 
-    if (expr) {
-      j["2 expr"] = expr->toJson();
+    if (typeExpr) {
+      j["2 typeExpr"] = typeExpr->toJson();
     }
 
     return j;

@@ -15,6 +15,6 @@ namespace lang::lexer {
         : fileAst_(fileAst)
     {}
 
-    std::unique_ptr<ast::expr::Expr> parse(const std::vector<TokenRef> &tokenLine);
+    std::unique_ptr<ast::expr::Expr> parse(const std::span<const TokenRef> &tokenLine) const;
   };
 } // namespace lang::lexer

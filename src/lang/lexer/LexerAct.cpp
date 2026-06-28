@@ -4,13 +4,14 @@
 
 #include "LexerAct.h"
 
+#include "LexerCmd.h"
 #include "LexerExpr.h"
-#include "lang/ast/expr/ExprThisUnit.h"
+#include "lang/ast/block/cmd/BlockCmd.h"
+#include "lang/ast/block/cmd/BlockCmdList.h"
 #include "util/utils.h"
 
-#include <iostream>
-
 namespace lang::lexer {
+
   void LexerAct::parse(const TokenRef &tokenAct, const std::span<const TokenRef> lineTail)
   {
     Tokens *const tokens = fileAst_->tokens();
@@ -34,11 +35,14 @@ namespace lang::lexer {
     const std::vector<TokenRef>                 &actFirstLine    = actTokenLines[0];
     const std::span<const std::vector<TokenRef>> actBodyLines    = std::span{actTokenLines}.subspan(1);
 
-    parseFirstLine(actFirstLine);
-    parseBodyLines(actBodyLines);
+    blockUnit_->acts.push_back(std::make_unique<ast::block::BlockAct>());
+    ast::block::BlockAct *act = blockUnit_->acts.back().get();
+
+    parseDefinitionLine(act, actFirstLine);
+    parseBodyLines(act, actBodyLines);
   }
 
-  void LexerAct::parseFirstLine(const std::vector<TokenRef> &firstLineTokens)
+  void LexerAct::parseDefinitionLine(ast::block::BlockAct *act, const std::vector<TokenRef> &firstLineTokens)
   {
     std::optional<std::span<const TokenRef>> beforeArgs;
     const TokenRef                          *parenthesis = nullptr;
@@ -65,27 +69,16 @@ namespace lang::lexer {
       return;
     }
 
-    blockUnit_->acts.push_back(std::make_unique<ast::block::BlockAct>());
-    ast::block::BlockAct *act = blockUnit_->acts.back().get();
+    parseDefinitionLine_beforeParenthesis(act, beforeArgs.value());
 
-    parse_beforeArgArr(act, beforeArgs.value());
+    const std::vector<TokenRef> argTokens = tokens->oneLevelTokenRefChildren(parenthesis);
 
-    std::vector<TokenRef> argTokens = tokens->oneLevelTokenRefChildren(parenthesis);
+    parseDefinitionLine_parenthesis(act, argTokens);
 
-    parse_argTokens(act, argTokens);
-
-    std::cout << "vU7cTeYuUp :: Before parenthesis" << std::endl;
-    printTokenSpan(fileAst_->tokens(), beforeArgs.value());
-
-    std::cout << std::endl;
-
-    std::cout << "YhqAXbB5rM :: After parenthesis" << std::endl;
-    printTokenSpan(fileAst_->tokens(), afterArgs.value());
-
-    std::cout << std::endl;
+    parseDefinitionLine_afterParenthesis(act, afterArgs.value());
   }
 
-  void LexerAct::parse_beforeArgArr(ast::block::BlockAct *act, const std::span<const TokenRef> &beforeArgArr) const
+  void LexerAct::parseDefinitionLine_beforeParenthesis(ast::block::BlockAct *act, const std::span<const TokenRef> &beforeArgArr) const
   {
     Tokens *const tokens = fileAst_->tokens();
 
@@ -120,10 +113,7 @@ namespace lang::lexer {
     }
   }
 
-  void LexerAct::parseBodyLines(const std::span<const std::vector<TokenRef>> &bodyLines)
-  {}
-
-  void LexerAct::parse_argTokens(ast::block::BlockAct *act, const std::vector<TokenRef> &argTokens)
+  void LexerAct::parseDefinitionLine_parenthesis(ast::block::BlockAct *act, const std::vector<TokenRef> &argTokens) const
   {
     std::vector<std::vector<TokenRef>> argLines = split_OpComma(argTokens);
 
@@ -160,12 +150,12 @@ namespace lang::lexer {
 
       arg.colonToken = colon;
 
-      parseArg_beforeColon(&arg, beforeColon);
-      parseArg_afterColon(&arg, afterColon);
+      parseDefinitionLine_parenthesis_beforeColon(&arg, beforeColon);
+      parseDefinitionLine_parenthesis_afterColon(&arg, afterColon);
     }
   }
 
-  void LexerAct::parseArg_beforeColon(ast::block::act::ActArg *arg, const std::vector<TokenRef> &beforeColon) const
+  void LexerAct::parseDefinitionLine_parenthesis_beforeColon(ast::block::act::ActArg *arg, const std::vector<TokenRef> &beforeColon) const
   {
     Tokens *tokens = fileAst_->tokens();
 
@@ -201,9 +191,66 @@ namespace lang::lexer {
     arg->nameToken = first;
   }
 
-  void LexerAct::parseArg_afterColon(ast::block::act::ActArg *arg, const std::vector<TokenRef> &afterColon) const
+  void LexerAct::parseDefinitionLine_parenthesis_afterColon(ast::block::act::ActArg *arg, const std::vector<TokenRef> &afterColon) const
   {
-    LexerExpr lexerExpr(fileAst_);
-    arg->expr = std::move(lexerExpr.parse(afterColon));
+    const LexerExpr lexerExpr(fileAst_);
+    arg->typeExpr = std::move(lexerExpr.parse(afterColon));
   }
+
+  void LexerAct::parseDefinitionLine_afterParenthesis(ast::block::BlockAct *act, const std::span<const TokenRef> &afterParenthesis) const
+  {
+    if (afterParenthesis.empty()) {
+      fileAst_->tokens()->diagnostics().push_back({
+          .severity = DiagnosticMsgSeverity::ERROR,
+          .code     = DiagnosticMsgCode::__TMP__,
+          .msg      = "JeNDUXe3tk :: Не указан тип возвращаемого значения",
+      });
+      return;
+    }
+
+    const TokenRef &first = afterParenthesis[0];
+
+    if (first.kind != TokenKind::OpArrowRight) {
+      fileAst_->tokens()->diagnostics().push_back({
+          .severity = DiagnosticMsgSeverity::ERROR,
+          .code     = DiagnosticMsgCode::__TMP__,
+          .msg      = "rJlBy5B9Q4 :: Не верный токен в указании типа возвращаемого значения",
+      });
+      return;
+    }
+
+    const std::span<const TokenRef> tail = afterParenthesis.subspan(1);
+
+    const LexerExpr lexerExpr(fileAst_);
+    act->resultTypeExpr = std::move(lexerExpr.parse(tail));
+  }
+
+  void LexerAct::parseBodyLines(ast::block::BlockAct *act, const std::span<const std::vector<TokenRef>> &bodyLines)
+  {
+    std::vector<std::unique_ptr<ast::block::cmd::BlockCmd>> cmdList{};
+
+    for (const std::vector<TokenRef> &tokenLine : bodyLines) {
+
+      LexerCmd lexerCmd(fileAst_);
+
+      // ReSharper disable once CppTooWideScope
+      std::unique_ptr<ast::block::cmd::BlockCmd> cmdPtr = lexerCmd.parseTokenLine(tokenLine);
+
+      if (cmdPtr) {
+        cmdList.push_back(std::move(cmdPtr));
+      }
+    }
+
+    if (cmdList.empty()) {
+      return;
+    }
+
+    if (cmdList.size() == 1) {
+      act->bodyCmd = std::move(cmdList.front());
+      return;
+    }
+
+    act->bodyCmd = std::make_unique<ast::block::cmd::BlockCmdList>(std::move(cmdList));
+  }
+
 } // namespace lang::lexer

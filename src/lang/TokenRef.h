@@ -47,6 +47,8 @@ namespace lang {
     bool hasChildren() const { return positionClose > 0; }
 
     bool isID() const { return kind == TokenKind::ID || kind == TokenKind::ID16; }
+
+    bool isTxt() const { return kind == TokenKind::Txt || kind == TokenKind::Txt16; }
   };
 
 } // namespace lang
