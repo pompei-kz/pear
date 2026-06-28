@@ -25,6 +25,7 @@ namespace lang::ast {
     std::cout << "F2e3TmGg1s :: Hello World" << std::endl;
   }
 
+
   void FileAst::parseTopLevelTokenLine(const std::vector<TokenRef> &tokenLine)
   {
     if (tokenLine.empty()) return;
@@ -149,6 +150,19 @@ namespace lang::ast {
         });
       }
     }
+  }
+
+  nlohmann::json FileAst::toJson()
+  {
+    nlohmann::json j;
+    std::vector<nlohmann::json> blocks;
+
+    for (const std::unique_ptr<block::Block> &block : blocks_) {
+      blocks.push_back(block->toJson());
+    }
+
+    j["1 blocks"] = blocks;
+    return j;
   }
 
 } // namespace lang::ast

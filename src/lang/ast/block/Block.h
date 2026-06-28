@@ -3,12 +3,15 @@
 //
 
 #pragma once
+#include <nlohmann/json.hpp>
 
 namespace lang::ast::block {
 
   struct Block
   {
     virtual ~Block();
+
+    virtual nlohmann::json toJson() = 0;
   };
 
 } // namespace lang::ast::block

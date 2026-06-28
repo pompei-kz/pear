@@ -32,4 +32,15 @@ namespace lang {
       value->generateAst();
     }
   }
+
+  nlohmann::json Lexer::astToJson()
+  {
+    nlohmann::json j;
+
+    for (const auto& [name, fileAst] : moduleContent_) {
+      j[name] = fileAst->toJson();
+    }
+
+    return j;
+  }
 } // namespace lang

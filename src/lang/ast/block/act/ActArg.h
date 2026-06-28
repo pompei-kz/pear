@@ -7,6 +7,7 @@
 #include "lang/ast/expr/Expr.h"
 
 #include <memory>
+#include <nlohmann/json.hpp>
 #include <string>
 
 namespace lang::ast::block::act {
@@ -18,6 +19,8 @@ namespace lang::ast::block::act {
     TokenRef    colonToken{};
 
     std::unique_ptr<expr::Expr> expr;
+
+    nlohmann::json toJson();
   };
 
 } // namespace lang::ast::block::act

@@ -18,6 +18,8 @@ namespace lang::ast::block {
     TokenRef    nameToken;
 
     std::vector<act::ActArg> args;
+
+    nlohmann::json toJson() override;
   };
 
 } // namespace lang::ast::block

@@ -6,6 +6,8 @@
 #include "Tokens.h"
 #include "ast/FileAst.h"
 
+#include <nlohmann/json.hpp>
+
 namespace lang {
 
   class Lexer
@@ -23,6 +25,8 @@ namespace lang {
     ast::FileAst *getFileAst(std::string_view path);
 
     void generateAst();
+
+    nlohmann::json astToJson();
   };
 
 } // namespace lang

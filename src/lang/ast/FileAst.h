@@ -7,6 +7,8 @@
 #include "block/BlockUnit.h"
 #include "lang/Tokens.h"
 
+#include <nlohmann/json.hpp>
+
 namespace lang::ast {
 
   class FileAst
@@ -25,6 +27,8 @@ namespace lang::ast {
     [[nodiscard]] Tokens *tokens() const { return tokens_.get(); }
 
     void generateAst();
+
+    nlohmann::json toJson();
 
   private:
     void parseTopLevelTokenLine(const std::vector<TokenRef> &tokenLine);

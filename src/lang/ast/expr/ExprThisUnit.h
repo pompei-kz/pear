@@ -9,6 +9,8 @@ namespace lang::ast::expr {
 
   struct ExprThisUnit : Expr
   {
+    nlohmann::json toJson() override;
   };
+
 
 } // namespace lang::ast::expr

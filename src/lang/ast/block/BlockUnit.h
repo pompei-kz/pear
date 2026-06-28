@@ -19,6 +19,8 @@ namespace lang::ast::block {
     TokenRef    nameRef{};
 
     std::vector<std::unique_ptr<BlockAct>> acts{};
+
+    nlohmann::json toJson() override;
   };
 
 } // namespace lang::ast::block

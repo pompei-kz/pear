@@ -3,12 +3,15 @@
 //
 
 #pragma once
+#include <nlohmann/json.hpp>
 
 namespace lang::ast::expr {
 
   struct Expr
   {
     virtual ~Expr() {}
+
+    virtual nlohmann::json toJson() = 0;
   };
 
 } // namespace lang::ast::expr

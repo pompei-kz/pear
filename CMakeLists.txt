@@ -10,6 +10,7 @@ enable_testing()
 
 find_package(ICU REQUIRED COMPONENTS uc i18n io data)
 find_package(GTest REQUIRED)
+find_package(nlohmann_json REQUIRED)
 
 include(cmake/EmbedResources.cmake)
 
@@ -44,12 +45,14 @@ set(LANG_SOURCES
         src/lang/lexer/LexerExpr.cpp
         src/lang/lexer/LexerExpr.h
         src/lang/ast/expr/ExprThisUnit.h
+        src/lang/ast/expr/ExprThisUnit.cpp
 )
 
 add_executable(pear src/main.cpp ${LANG_SOURCES})
 
 target_link_libraries(pear PRIVATE ICU::uc ICU::i18n ICU::io ICU::data)
 target_include_directories(pear PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
+target_link_libraries(pear PRIVATE nlohmann_json::nlohmann_json)
 
 embed_resources(pear "${CMAKE_CURRENT_SOURCE_DIR}/resources")
 
@@ -65,5 +68,6 @@ add_executable(pear_tests
 )
 target_link_libraries(pear_tests PRIVATE GTest::gtest GTest::gtest_main ICU::uc ICU::i18n ICU::io ICU::data)
 target_include_directories(pear_tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
+target_link_libraries(pear_tests PRIVATE nlohmann_json::nlohmann_json)
 
 gtest_discover_tests(pear_tests)

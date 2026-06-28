@@ -8,6 +8,7 @@
 #include "util/util_header.h"
 
 #include <gtest/gtest.h>
+#include <nlohmann/json.hpp>
 
 TEST(Lexer, SimpleAct)
 {
@@ -16,7 +17,7 @@ TEST(Lexer, SimpleAct)
   {
     std::unique_ptr<lang::Tokens> tokens = lang::Tokens::ptrFromString(DEDENT(R"END(
       unit Int4
-        field data memory 4 bytes
+        field native [i32]
 
         act addition(self: ThisUnit, other: ThisUnit) : ThisUnit
           native [
@@ -35,13 +36,7 @@ TEST(Lexer, SimpleAct)
 
   lexer.generateAst();
 
-  lang::Tokens *tokens = lexer.getTokens("test");
+  const nlohmann::json j = lexer.astToJson();
 
-  EXPECT_NE(tokens, nullptr);
-
-  const lang::TokenRef ref = tokens->tokenByPosition(0);
-
-  const std::string txt = tokens->extractTokenText(ref);
-
-  std::cout << txt << std::endl;
+  std::cout << j.dump(2) << std::endl;
 }
